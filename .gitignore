@@ -11,3 +11,4 @@ htmlcov/
 .watch_clipboard/
 .venv/
 venv/
+coverage.txt
