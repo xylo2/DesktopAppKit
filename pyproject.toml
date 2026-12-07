@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "desktop-app-kit"
+version = "0.1.0"
+description = "Socle générique d'applications bureau Python (Tkinter/CustomTkinter, tableaux Treeview, accessibilité, cycle de vie OS)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = [
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "tests-runner @ git+https://github.com/xylo2/TestsRunner.git",
+    "coverage>=7.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["desktop_app_kit*"]
+
+[tool.tests-runner]
+source_dirs = ["src/desktop_app_kit"]
+extra_excluded_dirs = ["build", "dist", "htmlcov", ".venv", "venv"]
+max_file_lines = 250
+warn_function_lines = 35
+max_function_lines = 35
