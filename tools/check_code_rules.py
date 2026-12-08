@@ -13,6 +13,14 @@ COPYRIGHT_LINE: str = "# Copyright (C) 2026 Utilisateur_A"
 TRIPLE_BT: str = chr(96) * 3
 
 
+def _safe_relpath(filepath: str, root_dir: str) -> str:
+    """Retourne le chemin relatif ou absolu si les lecteurs diffèrent."""
+    try:
+        return os.path.relpath(filepath, root_dir)
+    except ValueError:
+        return os.path.abspath(filepath)
+
+
 def iter_project_python_files() -> Iterable[str]:
     """Énumère les fichiers .py du projet (src, tools, tests)."""
     for folder in ("src", "tools", "tests"):
@@ -55,12 +63,10 @@ def _auto_insert_missing_docstrings(filepath: str) -> bool:
     with open(filepath, "w", encoding="utf-8", newline="\n") as f_out:
         f_out.write("\n".join(lines) + "\n")
     return True
-
-
 def check_file(filepath: str, check_docstrings: bool = True) -> List[str]:
     """Audite un fichier Python (licence SPDX GPL v3, backticks, docstrings)."""
     errors: List[str] = []
-    rel: str = os.path.relpath(filepath, ROOT_DIR)
+    rel: str = _safe_relpath(filepath, ROOT_DIR)
     with open(filepath, "r", encoding="utf-8") as f_in:
         src: str = f_in.read()
     lines: List[str] = src.splitlines()
@@ -88,7 +94,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args, _ = parser.parse_known_args(argv)
     all_errors: List[str] = []
     for fp in iter_project_python_files():
-        rel: str = os.path.relpath(fp, ROOT_DIR).replace("\\", "/")
+        rel: str = _safe_relpath(fp, ROOT_DIR).replace("\\", "/")
         if args.fix_spdx:
             with open(fp, "r", encoding="utf-8") as f_in:
                 raw: str = f_in.read()
