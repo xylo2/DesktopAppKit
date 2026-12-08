@@ -10,17 +10,18 @@ Document de référence pour l'intégration de `DesktopAppKit` dans les applicat
 - `HAS_CTK: bool`, `ctk: Any`, `UI_FONT_SCALE: float`, `SCREEN_READER_MODE: bool`.
 - `set_screen_reader_mode(enabled: bool) -> bool` : active ou désactive le mode lecteur d'écran.
 - `scaled_size(base_pt: int) -> int`, `register_scalable_font(widget: Any, family: str, base_pt: int, weight: str = "normal") -> Tuple[str, int, str]`.
+- `checkbox_col_width() -> int`, `register_checkbox_tree(tree: ttk.Treeview) -> None` : dimensionnement et synchronisation au zoom de la colonne case à cocher `#0`.
 - `load_saved_ui_font_scale(prefs_path: str) -> float`, `save_ui_font_scale(prefs_path: str, scale: float) -> None`, `set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float`.
 - `make_widget_keyboard_accessible(widget: Any, command: Optional[Callable[[], Any]] = None) -> None`.
 - `configure_ttk_styles(root: tk.Misc) -> None` : configure les styles `Modern.Treeview` et `TScrollbar`.
 
-### Widgets & conteneurs (`widgets`, `dropdown`, `dropdown_skin`, `entry_widget`, `scroll_area`)
+### Widgets & conteneurs (`widgets`, `button_widgets`, `dropdown`, `dropdown_skin`, `entry_widget`, `scroll_area`)
 - `AccessibleTooltip(widget: Any, text: str)` : infobulle survol souris et focus clavier.
 - `CleanSegmentedTabs(parent: Any, options: List[Tuple[str, str]], variable: tk.StringVar, command: Optional[Callable[[str], None]] = None)` (`set_option_labels(labels_by_value)`).
 - `CleanDropdown(parent: tk.Misc, variable: tk.StringVar, values: List[str], width: int = 260, command: Optional[Callable[[str], Any]] = None)`.
 - `LabeledModernEntry(parent: tk.Misc, textvariable: Optional[tk.StringVar], width: int, placeholder: str, ...)`.
 - `ScrollablePageContainer(parent: tk.Misc, bg_color: str, pad_x: int = 16, pad_y: int = 8)` (`reset_scroll()`).
-- `make_styled_button(parent, text, command, variant="primary", tooltip="") -> Any`.
+- `make_styled_button(parent, text, command, variant="primary", tooltip="", height: int = 34) -> Any`.
 - `set_button_enabled_style(btn: Any, enabled: bool, active_variant: str = "primary") -> None`.
 - `make_stat_tile(parent, value_var, label, accent, bg_tint) -> tk.Frame`.
 - `make_card(parent, title="", subtitle="", accent_color="") -> tk.Frame`.

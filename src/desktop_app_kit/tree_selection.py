@@ -5,6 +5,7 @@
 import tkinter as tk
 from tkinter import ttk
 from typing import Any, Dict, List, Optional, Tuple
+from desktop_app_kit.theme import checkbox_col_width, register_checkbox_tree
 
 
 class _TreeviewSelectionController:
@@ -45,6 +46,7 @@ class _TreeviewSelectionController:
         else:
             self.tree.selection_set(children)
         self.sync_checks()
+
     def _on_space_press(self, _event: Any = None) -> Optional[str]:
         """Enregistre l'ancre au début du maintien de la touche Espace."""
         if self.drag_state["space_down"]:
@@ -55,7 +57,6 @@ class _TreeviewSelectionController:
         self.drag_state["anchor"] = cur_focus
         self.drag_state["base_sel"] = tuple(x for x in cur_sel if x != cur_focus)
         return None
-
     def _on_space_release(self, _event: Any = None) -> Optional[str]:
         """Libère le mode glisser-déposer clavier au relâchement d'Espace."""
         was_moved: bool = bool(self.drag_state["moved"])
@@ -101,9 +102,11 @@ class _TreeviewSelectionController:
 
     def attach(self) -> None:
         """Configure la colonne #0 et attache les raccourcis clavier/souris."""
+        cb_w: int = checkbox_col_width()
         self.tree.configure(show="tree headings")
-        self.tree.heading("#0", text="☐", command=self.toggle_all_checks)
-        self.tree.column("#0", width=28, minwidth=28, anchor="center", stretch=False)
+        self.tree.heading("#0", text="☐", anchor="center", command=self.toggle_all_checks)
+        self.tree.column("#0", width=cb_w, minwidth=cb_w, anchor="center", stretch=False)
+        register_checkbox_tree(self.tree)
         orig_insert = self.tree.insert
 
         def _wrapped_insert(*args: Any, **kwargs: Any) -> Any:
@@ -126,7 +129,7 @@ class _TreeviewSelectionController:
 
 
 def install_selection_checkboxes(tree: ttk.Treeview) -> None:
-    """Ajoute la colonne compacte ☐/☑ (28 px) et la sélection Espace+Flèches."""
+    """Ajoute la colonne compacte ☐/☑ et la sélection Espace+Flèches."""
     if getattr(tree, "_has_sel_checkboxes", False):
         return
     setattr(tree, "_has_sel_checkboxes", True)

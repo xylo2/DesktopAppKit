@@ -44,9 +44,8 @@ UI_FONT_SCALE: float = 1.0
 _ENV_SR: str = os.environ.get("ANONYMIZER_SCREEN_READER", "").strip().lower()
 SCREEN_READER_MODE: bool = "--screen-reader" in sys.argv or _ENV_SR in {"1", "true", "yes"}
 _SCALED_WIDGETS: List[Tuple[Any, str, int, str]] = []
+_SCALED_CHECKBOX_TREES: List[ttk.Treeview] = []
 _ACTIVE_TTK_STYLE: Optional[ttk.Style] = None
-
-
 def set_screen_reader_mode(enabled: bool) -> bool:
     """Active ou désactive le mode lecteur d'écran natif."""
     global SCREEN_READER_MODE
@@ -57,6 +56,17 @@ def set_screen_reader_mode(enabled: bool) -> bool:
 def scaled_size(base_pt: int) -> int:
     """Calcule une taille de police mise à l'échelle."""
     return max(8, int(round(base_pt * UI_FONT_SCALE)))
+
+
+def checkbox_col_width() -> int:
+    """Calcule la largeur harmonisée de la colonne case à cocher (#0)."""
+    return max(32, int(round(34 * UI_FONT_SCALE)))
+
+
+def register_checkbox_tree(tree: ttk.Treeview) -> None:
+    """Enregistre un Treeview pour mettre à jour la largeur de #0 au zoom."""
+    if tree not in _SCALED_CHECKBOX_TREES:
+        _SCALED_CHECKBOX_TREES.append(tree)
 
 
 def register_scalable_font(
@@ -102,6 +112,29 @@ def save_ui_font_scale(prefs_path: str, scale: float) -> None:
             json.dump(existing, f_out, ensure_ascii=False, indent=2)
     except OSError:
         pass
+def _sync_scaled_trees_and_styles() -> None:
+    """Met à jour les styles Modern.Treeview et les colonnes #0 au zoom."""
+    if _ACTIVE_TTK_STYLE is not None:
+        try:
+            rh: int = max(28, int(round(30 * UI_FONT_SCALE)))
+            _ACTIVE_TTK_STYLE.configure(
+                "Modern.Treeview", rowheight=rh, font=("Segoe UI", scaled_size(9))
+            )
+            _ACTIVE_TTK_STYLE.configure(
+                "Modern.Treeview.Heading", font=("Segoe UI", scaled_size(9), "bold")
+            )
+        except tk.TclError:
+            pass
+    cb_w: int = checkbox_col_width()
+    alive_trees: List[ttk.Treeview] = []
+    for tree in _SCALED_CHECKBOX_TREES:
+        try:
+            if tree.winfo_exists():
+                tree.column("#0", width=cb_w, minwidth=cb_w)
+                alive_trees.append(tree)
+        except tk.TclError:
+            pass
+    _SCALED_CHECKBOX_TREES[:] = alive_trees
 
 
 def set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float:
@@ -113,17 +146,14 @@ def set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float:
         try:
             if widget.winfo_exists():
                 widget.configure(font=(family, scaled_size(base_pt), weight))
+                if HAS_CTK and ctk is not None and isinstance(widget, ctk.CTkButton):
+                    base_h: int = int(getattr(widget, "_base_btn_height", 34))
+                    widget.configure(height=max(28, int(round(base_h * UI_FONT_SCALE))))
                 alive.append((widget, family, base_pt, weight))
         except tk.TclError:
             pass
     _SCALED_WIDGETS[:] = alive
-    if _ACTIVE_TTK_STYLE is not None:
-        try:
-            rh: int = max(26, int(round(30 * UI_FONT_SCALE)))
-            _ACTIVE_TTK_STYLE.configure("Modern.Treeview", rowheight=rh, font=("Segoe UI", scaled_size(9)))
-            _ACTIVE_TTK_STYLE.configure("Modern.Treeview.Heading", font=("Segoe UI", scaled_size(9), "bold"))
-        except tk.TclError:
-            pass
+    _sync_scaled_trees_and_styles()
     if prefs_path:
         save_ui_font_scale(prefs_path, UI_FONT_SCALE)
     return UI_FONT_SCALE
@@ -154,10 +184,10 @@ def configure_ttk_styles(root: tk.Misc) -> None:
         style.theme_use("clam")
     except tk.TclError:
         pass
-    rh: int = max(26, int(round(30 * UI_FONT_SCALE)))
+    rh: int = max(28, int(round(30 * UI_FONT_SCALE)))
     style.layout("Modern.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     style.configure("Modern.Treeview", background="#ffffff", fieldbackground="#ffffff", foreground=UI_COLORS["text"], rowheight=rh, font=("Segoe UI", scaled_size(9)), borderwidth=0, relief="flat")
-    style.configure("Modern.Treeview.Heading", background="#f8fafc", foreground="#334155", font=("Segoe UI", scaled_size(9), "bold"), relief="flat", borderwidth=0, padding=(8, 7))
+    style.configure("Modern.Treeview.Heading", background="#f8fafc", foreground="#334155", font=("Segoe UI", scaled_size(9), "bold"), relief="flat", borderwidth=0, padding=(6, 7))
     style.map("Modern.Treeview.Heading", background=[("active", "#eef2ff")])
     style.map("Modern.Treeview", background=[("selected", "#dbeafe")], foreground=[("selected", "#1e3a8a")])
     style.configure("TScrollbar", background="#cbd5e1", troughcolor="#f8fafc", borderwidth=0, arrowsize=12)
