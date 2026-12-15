@@ -12,3 +12,5 @@ htmlcov/
 .venv/
 venv/
 coverage.txt
+ci_report.txt
+ci_coverage.txt
