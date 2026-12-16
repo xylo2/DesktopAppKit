@@ -1,5 +1,7 @@
 # DesktopAppKit
 
+[![CI](https://github.com/xylo2/DesktopAppKit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xylo2/DesktopAppKit/actions/workflows/ci.yml)
+
 Socle générique réutilisable pour applications bureau Python (Windows & Linux) fondé sur
 **Tkinter / CustomTkinter**, distribué sous licence libre **GNU GPL v3**.
 
