@@ -17,7 +17,10 @@ class ScrollablePageContainer(tk.Frame):
         super().__init__(parent, bg=bg_color)
         self._bg: str = bg_color
         self.canvas = tk.Canvas(
-            self, bg=bg_color, highlightthickness=0, bd=0,
+            self,
+            bg=bg_color,
+            highlightthickness=0,
+            bd=0,
         )
         self.v_scroll = ttk.Scrollbar(
             self, orient="vertical", command=self.canvas.yview
@@ -41,6 +44,7 @@ class ScrollablePageContainer(tk.Frame):
         self.canvas.bind("<Configure>", self._on_canvas_configure)
         self.canvas.bind("<Shift-MouseWheel>", self._on_shift_wheel)
         self.inner.bind("<Shift-MouseWheel>", self._on_shift_wheel)
+
     def _sync_scroll_region(self) -> None:
         """Aligne la largeur interne sur le canevas et masque les barres inutiles."""
         self.update_idletasks()

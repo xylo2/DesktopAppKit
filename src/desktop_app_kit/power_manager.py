@@ -38,15 +38,16 @@ class SystemSleepInhibitor:
 
     def _apply_windows_state(self) -> int:
         """Applique les drapeaux d'éveil Windows sur le thread courant."""
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
         flags: ctypes.c_uint = ctypes.c_uint(
             self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED | self.ES_AWAYMODE_REQUIRED
         )
-        res: int = ctypes.windll.kernel32.SetThreadExecutionState(flags)  # type: ignore[attr-defined]
+        res: int = kernel32.SetThreadExecutionState(flags)
         if res == 0:
             fallback: ctypes.c_uint = ctypes.c_uint(
                 self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED
             )
-            res = ctypes.windll.kernel32.SetThreadExecutionState(fallback)  # type: ignore[attr-defined]
+            res = kernel32.SetThreadExecutionState(fallback)
         return res
 
     def _windows_heartbeat_loop(self) -> None:
@@ -57,6 +58,7 @@ class SystemSleepInhibitor:
             except Exception:
                 pass
             self._stop_heartbeat.wait(self.refresh_interval)
+
     def _enable_windows(self) -> None:
         """Active le maintien en éveil sous Windows."""
         try:
@@ -118,9 +120,8 @@ class SystemSleepInhibitor:
                 self._heartbeat_thread.join(timeout=1.5)
                 self._heartbeat_thread = None
             try:
-                ctypes.windll.kernel32.SetThreadExecutionState(  # type: ignore[attr-defined]
-                    ctypes.c_uint(self.ES_CONTINUOUS)
-                )
+                kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+                kernel32.SetThreadExecutionState(ctypes.c_uint(self.ES_CONTINUOUS))
             except Exception:
                 pass
             self._win_active = False

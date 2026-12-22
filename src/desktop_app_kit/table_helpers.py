@@ -9,10 +9,12 @@ from desktop_app_kit.theme import scaled_size
 from desktop_app_kit.tree_columns import TreeviewColumnLayoutManager
 from desktop_app_kit.tree_selection import install_selection_checkboxes
 
+MenuActionList = List[Optional[Tuple[str, Callable[[], Any]]]]
+
 
 def _popup_context_menu(
     tree: ttk.Treeview,
-    items: List[Optional[Tuple[str, Callable[[], Any]]]],
+    items: MenuActionList,
     x_root: int,
     y_root: int,
 ) -> None:
@@ -42,9 +44,9 @@ class TreeviewTableHelper:
     @staticmethod
     def bind_row_context_menu(
         tree: ttk.Treeview,
-        actions_builder: Callable[[Tuple[str, ...]], List[Optional[Tuple[str, Callable[[], Any]]]]],
+        actions_builder: Callable[[Tuple[str, ...]], MenuActionList],
     ) -> None:
-        """Associe un menu contextuel clic droit (<Button-3>) sur les lignes du tableau."""
+        """Associe un menu contextuel clic droit (<Button-3>) sur les lignes."""
 
         def _on_right_click(event: Any) -> Optional[str]:
             """Ouvre le menu contextuel des actions disponibles sur la sélection."""
@@ -58,7 +60,7 @@ class TreeviewTableHelper:
                 tree.selection_set((row_id,))
                 tree.focus(row_id)
                 current_sel = (row_id,)
-            if (items := actions_builder(current_sel)):
+            if items := actions_builder(current_sel):
                 _popup_context_menu(tree, items, int(event.x_root), int(event.y_root))
             return "break"
 
@@ -79,7 +81,7 @@ class TreeviewTableHelper:
                 return None
             if tree.identify_column(event.x) == "#0":
                 return None
-            if (row_id := tree.identify_row(event.y)):
+            if row_id := tree.identify_row(event.y):
                 on_toggle_row(row_id)
                 return "break"
             return None

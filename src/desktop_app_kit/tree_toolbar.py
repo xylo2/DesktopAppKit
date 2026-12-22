@@ -22,22 +22,39 @@ def _place_toolbar_bar(parent: tk.Misc, bar: tk.Frame) -> None:
         bar.pack(side="top", fill="x")
 
 
-def _populate_toolbar_widgets(
-    tree: ttk.Treeview, bar: tk.Frame, mgr: Any
-) -> None:
+def _update_hint_wrap(event: Any, lbl_hint: tk.Label) -> None:
+    """Adapte la largeur de retour à la ligne du texte d'aide."""
+    width: int = int(getattr(event, "width", 0))
+    if width > 160:
+        lbl_hint.configure(wraplength=max(140, width - 210))
+
+
+def _make_toolbar_btn(
+    bar: tk.Frame, text: str, weight: str = "normal", command: Any = None
+) -> tk.Button:
+    """Crée un bouton compact de barre d'outils de colonnes."""
+    btn = tk.Button(
+        bar,
+        text=text,
+        relief="flat",
+        bd=0,
+        bg="#e2e8f0",
+        fg="#0f172a",
+        padx=8,
+        pady=2,
+        cursor="hand2",
+        font=("Segoe UI", scaled_size(8), weight),
+        command=command,
+    )
+    register_scalable_font(btn, "Segoe UI", 8, weight)
+    return btn
+
+
+def _populate_toolbar_widgets(tree: ttk.Treeview, bar: tk.Frame, mgr: Any) -> None:
     """Crée les boutons Colonnes/Réinitialiser et le libellé adaptatif."""
-    btn_reset = tk.Button(
-        bar, text="Réinitialiser", relief="flat", bd=0, bg="#e2e8f0",
-        fg="#0f172a", padx=8, pady=2, cursor="hand2", font=("Segoe UI", scaled_size(8)),
-        command=mgr.reset_to_default,
-    )
-    register_scalable_font(btn_reset, "Segoe UI", 8, "normal")
+    btn_reset = _make_toolbar_btn(bar, "Réinitialiser", command=mgr.reset_to_default)
     btn_reset.pack(side="right")
-    btn_cols = tk.Button(
-        bar, text="Colonnes ▾", relief="flat", bd=0, bg="#e2e8f0",
-        fg="#0f172a", padx=8, pady=2, cursor="hand2", font=("Segoe UI", scaled_size(8), "bold"),
-    )
-    register_scalable_font(btn_cols, "Segoe UI", 8, "bold")
+    btn_cols = _make_toolbar_btn(bar, "Colonnes ▾", weight="bold")
     btn_cols.configure(
         command=lambda b=btn_cols: mgr.open_columns_menu(
             b.winfo_rootx(), b.winfo_rooty() + b.winfo_height()
@@ -45,16 +62,17 @@ def _populate_toolbar_widgets(
     )
     btn_cols.pack(side="right", padx=(0, 6))
     lbl_hint = tk.Label(
-        bar, text="Glissez les en-têtes pour réordonner • Double-clic pour ajuster",
-        bg="#f8fafc", fg="#64748b", font=("Segoe UI", scaled_size(8)), anchor="w", justify="left",
+        bar,
+        text="Glissez les en-têtes pour réordonner • Double-clic pour ajuster",
+        bg="#f8fafc",
+        fg="#64748b",
+        font=("Segoe UI", scaled_size(8)),
+        anchor="w",
+        justify="left",
     )
     register_scalable_font(lbl_hint, "Segoe UI", 8, "normal")
     lbl_hint.pack(side="left", fill="x", expand=True, padx=(0, 8))
-    bar.bind(
-        "<Configure>",
-        lambda e, l=lbl_hint: l.configure(wraplength=max(140, e.width - 210)) if getattr(e, "width", 0) > 160 else None,
-        add="+",
-    )
+    bar.bind("<Configure>", lambda e, lbl=lbl_hint: _update_hint_wrap(e, lbl), add="+")
     setattr(tree, "_col_reset_btn", btn_reset)
     setattr(tree, "_col_menu_btn", btn_cols)
 

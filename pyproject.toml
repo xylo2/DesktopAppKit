@@ -16,7 +16,6 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "tests-runner @ git+https://github.com/xylo2/TestsRunner.git",
-    "coverage>=7.0",
 ]
 
 [tool.setuptools.packages.find]

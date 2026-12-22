@@ -51,6 +51,7 @@ class AccessibleTooltip:
         )
         for seq, fn in bindings:
             widget.bind(seq, fn, add="+")
+
     def show(self, _event: object = None) -> None:
         """Affiche la fenêtre d'infobulle à côté du widget."""
         if self.tip_window is not None or not self.text:
@@ -103,28 +104,61 @@ def make_styled_button(
     if tooltip:
         AccessibleTooltip(btn, tooltip)
     return btn
+
+
 def make_stat_tile(
     parent: tk.Misc, value_var: tk.StringVar, label: str, accent: str, bg_tint: str
 ) -> tk.Frame:
     """Crée une tuile de compteur statistique."""
-    tile = tk.Frame(parent, bg=bg_tint, highlightbackground=accent, highlightthickness=1, padx=12, pady=10)
-    lbl_v = tk.Label(tile, textvariable=value_var, bg=bg_tint, fg=accent, font=("Segoe UI", scaled_size(18), "bold"))
+    tile = tk.Frame(
+        parent,
+        bg=bg_tint,
+        highlightbackground=accent,
+        highlightthickness=1,
+        padx=12,
+        pady=10,
+    )
+    lbl_v = tk.Label(
+        tile,
+        textvariable=value_var,
+        bg=bg_tint,
+        fg=accent,
+        font=("Segoe UI", scaled_size(18), "bold"),
+    )
     lbl_v.pack(anchor="w")
     register_scalable_font(lbl_v, "Segoe UI", 18, "bold")
-    lbl_t = tk.Label(tile, text=label, bg=bg_tint, fg=UI_COLORS["text"], font=("Segoe UI", scaled_size(9), "bold"))
+    lbl_t = tk.Label(
+        tile,
+        text=label,
+        bg=bg_tint,
+        fg=UI_COLORS["text"],
+        font=("Segoe UI", scaled_size(9), "bold"),
+    )
     lbl_t.pack(anchor="w", pady=(2, 0))
     register_scalable_font(lbl_t, "Segoe UI", 9, "bold")
     return tile
 
 
 def make_modern_entry(
-    parent: tk.Misc, textvariable: Optional[tk.StringVar] = None, width: int = 240, placeholder: str = ""
+    parent: tk.Misc,
+    textvariable: Optional[tk.StringVar] = None,
+    width: int = 240,
+    placeholder: str = "",
 ) -> Any:
     """Crée un champ de saisie moderne avec libellé, aide et bouton d'effacement."""
+    helpers = {
+        "scaled": scaled_size,
+        "reg_font": register_scalable_font,
+        "kbd": make_widget_keyboard_accessible,
+        "tooltip": AccessibleTooltip,
+    }
     return LabeledModernEntry(
-        parent=parent, textvariable=textvariable, width=width, placeholder=placeholder,
-        colors=UI_COLORS, scaled_fn=scaled_size, reg_font_fn=register_scalable_font,
-        kbd_fn=make_widget_keyboard_accessible, tooltip_cls=AccessibleTooltip,
+        parent=parent,
+        textvariable=textvariable,
+        width=width,
+        placeholder=placeholder,
+        colors=UI_COLORS,
+        helpers=helpers,
     )
 
 
@@ -138,37 +172,55 @@ def _on_card_body_configure(event: Any, labels: List[tk.Label]) -> None:
         lbl.configure(wraplength=new_wrap)
 
 
+def _add_card_label(
+    body: tk.Frame, text: str, fg: str, pt: int, weight: str, pady: tuple[int, int]
+) -> tk.Label:
+    """Crée et empaquette un libellé d'en-tête de carte."""
+    lbl = tk.Label(
+        body,
+        text=text,
+        bg=UI_COLORS["card"],
+        fg=fg,
+        font=("Segoe UI", scaled_size(pt), weight),
+        justify="left",
+        anchor="w",
+        wraplength=520,
+    )
+    lbl.pack(anchor="w", fill="x", pady=pady)
+    register_scalable_font(lbl, "Segoe UI", pt, weight)
+    return lbl
+
+
 def _populate_card_header(body: tk.Frame, title: str, subtitle: str) -> None:
     """Ajoute titre, sous-titre et adaptation dynamique du retour à la ligne."""
     wrapped: List[tk.Label] = []
     if title:
-        lbl_t = tk.Label(
-            body, text=title, bg=UI_COLORS["card"], fg=UI_COLORS["text"],
-            font=("Segoe UI", scaled_size(11), "bold"), justify="left", anchor="w", wraplength=520,
+        wrapped.append(
+            _add_card_label(body, title, UI_COLORS["text"], 11, "bold", (0, 0))
         )
-        lbl_t.pack(anchor="w", fill="x")
-        register_scalable_font(lbl_t, "Segoe UI", 11, "bold")
-        wrapped.append(lbl_t)
     if subtitle:
-        lbl_s = tk.Label(
-            body, text=subtitle, bg=UI_COLORS["card"], fg=UI_COLORS["muted"],
-            font=("Segoe UI", scaled_size(9)), justify="left", anchor="w", wraplength=520,
+        wrapped.append(
+            _add_card_label(body, subtitle, UI_COLORS["muted"], 9, "normal", (2, 6))
         )
-        lbl_s.pack(anchor="w", fill="x", pady=(2, 6))
-        register_scalable_font(lbl_s, "Segoe UI", 9, "normal")
-        wrapped.append(lbl_s)
     if wrapped:
-        body.bind("<Configure>", lambda e, lbls=wrapped: _on_card_body_configure(e, lbls), add="+")
+        body.bind(
+            "<Configure>",
+            lambda e, lbls=wrapped: _on_card_body_configure(e, lbls),
+            add="+",
+        )
 
 
 def make_card(
     parent: tk.Misc, title: str = "", subtitle: str = "", accent_color: str = ""
 ) -> tk.Frame:
-    """Crée une carte avec retour à la ligne dynamique sans largeur minimale forcée."""
+    """Crée une carte avec retour à la ligne dynamique sans largeur forcée."""
     if HAS_CTK and ctk is not None and not _theme.SCREEN_READER_MODE:
         outer = ctk.CTkFrame(
-            parent, fg_color=UI_COLORS["card"], border_width=1,
-            border_color=UI_COLORS["border"], corner_radius=12,
+            parent,
+            fg_color=UI_COLORS["card"],
+            border_width=1,
+            border_color=UI_COLORS["border"],
+            corner_radius=12,
         )
         outer.pack(fill="x", pady=(0, 8))
         if accent_color:
@@ -178,7 +230,10 @@ def make_card(
         body.pack(side="left", fill="both", expand=True)
     else:
         outer_tk = tk.Frame(
-            parent, bg=UI_COLORS["card"], highlightbackground=UI_COLORS["border"], highlightthickness=1
+            parent,
+            bg=UI_COLORS["card"],
+            highlightbackground=UI_COLORS["border"],
+            highlightthickness=1,
         )
         outer_tk.pack(fill="x", pady=(0, 8))
         if accent_color:

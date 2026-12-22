@@ -32,7 +32,10 @@ class TestToolsAndDialogs(unittest.TestCase):
             with open(fake_ico, "wb") as f_ico:
                 f_ico.write(b"not-an-ico")
             with patch.object(tk.Tk, "mainloop", new=lambda _self: None):
-                show_startup_error_dialog(RuntimeError("boom"), "trace details", app_title="Demo", ico_path=fake_ico)
+                show_startup_error_dialog(
+                    RuntimeError("boom"), "trace details",
+                    app_title="Demo", ico_path=fake_ico,
+                )
                 rc_err: int = run_with_optional_error_dialog(
                     lambda: (_ for _ in ()).throw(ValueError("bad")),
                     enable_gui_errors=True,
@@ -53,7 +56,6 @@ class TestToolsAndDialogs(unittest.TestCase):
                 self.assertIsNotNone(inh._heartbeat_thread)
                 self.assertTrue(inh.enabled)
             self.assertFalse(inh._win_active)
-
     def test_sleep_inhibitor_linux_branch(self) -> None:
         """Vérifie la branche Linux de SystemSleepInhibitor."""
         fake_proc = MagicMock()
@@ -61,7 +63,8 @@ class TestToolsAndDialogs(unittest.TestCase):
         with patch("desktop_app_kit.power_manager.os.name", "posix"), patch(
             "desktop_app_kit.power_manager.sys.platform", "linux"
         ), patch(
-            "desktop_app_kit.power_manager.shutil.which", return_value="/usr/bin/systemd-inhibit"
+            "desktop_app_kit.power_manager.shutil.which",
+            return_value="/usr/bin/systemd-inhibit",
         ), patch(
             "desktop_app_kit.power_manager.subprocess.Popen", return_value=fake_proc
         ):
@@ -83,9 +86,11 @@ class TestToolsAndDialogs(unittest.TestCase):
             self.assertEqual(sc._on_shift_wheel(ev), "break")
             plain_card = make_card(root)
             self.assertIsNotNone(plain_card)
-            make_widget_keyboard_accessible(MagicMock(configure=MagicMock(side_effect=tk.TclError("no"))))
+            bad_w = MagicMock(configure=MagicMock(side_effect=tk.TclError("no")))
+            make_widget_keyboard_accessible(bad_w)
             with patch.object(tk.Menu, "tk_popup", new=lambda _self, _x, _y: None):
-                _popup_context_menu(root, [("Item 1", lambda: None), None, ("Item 2", lambda: None)], 10, 10)  # type: ignore[arg-type]
+                items = [("Item 1", lambda: None), None, ("Item 2", lambda: None)]
+                _popup_context_menu(root, items, 10, 10)  # type: ignore[arg-type]
                 self.assertIsNotNone(getattr(root, "_active_row_menu", None))
                 setattr(root, "_active_row_menu", None)
         finally:
@@ -100,12 +105,13 @@ class TestToolsAndDialogs(unittest.TestCase):
             save_ui_font_scale(bad_prefs, 1.2)
         self.assertTrue(os.path.isdir(DesktopShortcutInstaller.resolve_desktop_dir()))
 
-    def test_tools_check_code_rules_and_parser(self) -> None:
-        """Vérifie l'audit de code et le parseur CLI de DesktopAppKit."""
+    def test_tools_check_code_rules_and_runner(self) -> None:
+        """Vérifie l'audit de code et la délégation CLI de run_tests_clip."""
         self.assertEqual(check_code_rules.main([]), 0)
-        parser = run_tests_clip.build_arg_parser()
-        ns, _ = parser.parse_known_args(["--no-clipboard", "--min-coverage", "85"])
-        self.assertTrue(ns.no_clipboard)
+        with patch.object(run_tests_clip, "run_cli", return_value=0) as mock_cli:
+            rc = run_tests_clip.main(["--no-clipboard", "--audit-only"])
+            self.assertEqual(rc, 0)
+            mock_cli.assert_called_once()
         with tempfile.TemporaryDirectory() as tmp:
             bad_py: str = os.path.join(tmp, "bad.py")
             with open(bad_py, "w", encoding="utf-8") as f_out:

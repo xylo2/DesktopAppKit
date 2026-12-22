@@ -34,9 +34,9 @@ def write_tree_prefs(prefs_path: str, payload: Dict[str, Any]) -> None:
             json.dump(payload, f_out, ensure_ascii=False, indent=2)
     except OSError:
         pass
-def compute_fitted_column_width(
-    tree: ttk.Treeview, col_id: str, col_idx: int
-) -> int:
+
+
+def compute_fitted_column_width(tree: ttk.Treeview, col_id: str, col_idx: int) -> int:
     """Calcule la largeur minimale en pixels pour afficher en-tête et valeurs."""
     try:
         body_f = tkfont.nametofont("TkDefaultFont")
@@ -49,9 +49,7 @@ def compute_fitted_column_width(
         if isinstance(vals, (list, tuple)) and col_idx < len(vals):
             cell_txt: str = str(vals[col_idx] or "")
             cell_px: int = (
-                (body_f.measure(cell_txt) + 28)
-                if body_f
-                else (len(cell_txt) * 8 + 28)
+                (body_f.measure(cell_txt) + 28) if body_f else (len(cell_txt) * 8 + 28)
             )
             max_px = max(max_px, cell_px)
     return max(55, min(1200, max_px))

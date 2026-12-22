@@ -26,7 +26,7 @@ class DesktopShortcutInstaller:
     def prepare_cache_busted_ico(
         assets_dir: str, ico_path: str, prefix: str = "app_icon_"
     ) -> str:
-        """Copie le .ico sous un nom horodaté par SHA-256 pour contourner le cache Windows."""
+        """Copie le .ico sous un nom SHA-256 pour contourner le cache Windows."""
         with open(ico_path, "rb") as f_in:
             digest: str = hashlib.sha256(f_in.read()).hexdigest()[:8]
         for fn in os.listdir(assets_dir):
@@ -38,6 +38,7 @@ class DesktopShortcutInstaller:
         busted_ico: str = os.path.join(assets_dir, f"{prefix}{digest}.ico")
         shutil.copy2(ico_path, busted_ico)
         return busted_ico
+
     @classmethod
     def create_windows_shortcut(
         cls,
@@ -57,7 +58,9 @@ class DesktopShortcutInstaller:
             except OSError:
                 pass
         assets_dir: str = os.path.dirname(os.path.abspath(ico_path))
-        unique_ico: str = cls.prepare_cache_busted_ico(assets_dir, ico_path, prefix=ico_prefix)
+        unique_ico: str = cls.prepare_cache_busted_ico(
+            assets_dir, ico_path, prefix=ico_prefix
+        )
         desc_val: str = description or shortcut_name
         ps_cmd: str = (
             "$ws = New-Object -ComObject WScript.Shell; "
