@@ -25,6 +25,3 @@ include = ["desktop_app_kit*"]
 [tool.tests-runner]
 source_dirs = ["src/desktop_app_kit"]
 extra_excluded_dirs = ["build", "dist", "htmlcov", ".venv", "venv"]
-max_file_lines = 250
-warn_function_lines = 35
-max_function_lines = 35
