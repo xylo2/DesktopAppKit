@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Utilisateur_A
-"""Cases à cocher de sélection (#0) et sélection glissée clavier pour Treeview."""
+"""Cases à cocher de sélection (#0) et sélection étendue clavier pour Treeview."""
 
 import tkinter as tk
 from tkinter import ttk
@@ -9,7 +9,7 @@ from desktop_app_kit.theme import checkbox_col_width, register_checkbox_tree
 
 
 class _TreeviewSelectionController:
-    """Gère les cases #0 (☐/☑) et la sélection glissée Espace+Flèches."""
+    """Gère les cases #0 (☐/☑) et la sélection glissée Maj/Espace+Flèches."""
 
     def __init__(self, tree: ttk.Treeview) -> None:
         """Initialise l'état de sélection et configure la colonne #0."""
@@ -17,10 +17,12 @@ class _TreeviewSelectionController:
         self.drag_state: Dict[str, Any] = {
             "space_down": False,
             "anchor": "",
+            "shift_anchor": "",
             "base_sel": (),
             "moved": False,
             "on_space_press": self._on_space_press,
             "on_space_release": self._on_space_release,
+            "on_shift_nav": self._on_shift_nav,
             "apply_range": self._apply_range,
         }
         setattr(tree, "_space_drag_state", self.drag_state)
@@ -84,16 +86,49 @@ class _TreeviewSelectionController:
         lo, hi = sorted((children.index(anchor), children.index(cur_focus)))
         merged: List[str] = list(self.drag_state["base_sel"])
         merged.extend(children[lo : hi + 1])
-        ranged: List[str] = list(dict.fromkeys(merged))
-        self.tree.selection_set(tuple(ranged))
+        self.tree.selection_set(tuple(dict.fromkeys(merged)))
         self.drag_state["moved"] = True
         self.sync_checks()
 
+    def _on_shift_nav(self, event: Any) -> Optional[str]:
+        """Étend la sélection avec Maj + Flèches / Page / Début / Fin."""
+        children: Tuple[str, ...] = tuple(self.tree.get_children())
+        if not children:
+            return "break"
+        cur_sel: Tuple[str, ...] = tuple(self.tree.selection())
+        cur_focus: str = self.tree.focus() or next(iter(cur_sel), children[0])
+        if cur_focus not in children:
+            cur_focus = children[0]
+        anchor: str = str(self.drag_state.get("shift_anchor") or "")
+        if anchor not in children or anchor not in cur_sel:
+            anchor = cur_focus
+            self.drag_state["shift_anchor"] = anchor
+        cur_idx: int = children.index(cur_focus)
+        sym: str = str(getattr(event, "keysym", "") or "")
+        step_map: Dict[str, int] = {
+            "Up": cur_idx - 1,
+            "Down": cur_idx + 1,
+            "Prior": cur_idx - 10,
+            "Next": cur_idx + 10,
+            "Home": 0,
+            "End": len(children) - 1,
+        }
+        target_idx: int = max(0, min(len(children) - 1, step_map.get(sym, cur_idx)))
+        target_id: str = children[target_idx]
+        lo, hi = sorted((children.index(anchor), target_idx))
+        self.tree.focus(target_id)
+        self.tree.see(target_id)
+        self.tree.selection_set(children[lo : hi + 1])
+        self.sync_checks()
+        return "break"
+
     def _on_left_press(self, event: Any) -> Optional[str]:
-        """Gère le clic sur #0 ou réinitialise l'ancre si Espace est maintenu."""
+        """Gère le clic sur #0 ou mémorise l'ancre de sélection."""
         if self.tree.identify_region(event.x, event.y) == "heading":
             return None
         row_id: str = self.tree.identify_row(event.y)
+        if row_id and not (int(getattr(event, "state", 0)) & 0x0001):
+            self.drag_state["shift_anchor"] = row_id
         if row_id and self.drag_state["space_down"]:
             keep_prev: bool = bool(getattr(event, "state", 0) & 0x0004)
             self.drag_state["anchor"] = row_id
@@ -117,9 +152,15 @@ class _TreeviewSelectionController:
         return None
 
     def _on_nav_key(self, _event: Any = None) -> None:
-        """Étend la plage sélectionnée si la touche Espace est maintenue."""
+        """
+        Étend la plage sélectionnée si Espace est maintenu, sinon réinitialise l'ancre.
+        """
         if self.drag_state["space_down"]:
             self.tree.after_idle(self._apply_range)
+        else:
+            self.tree.after_idle(
+                lambda: self.drag_state.update({"shift_anchor": self.tree.focus()})
+            )
 
     def attach(self) -> None:
         """Configure la colonne #0 et attache les raccourcis clavier/souris."""
@@ -151,10 +192,11 @@ class _TreeviewSelectionController:
         self.tree.bind("<KeyRelease-space>", self._on_space_release, add="+")
         for seq in ("<Up>", "<Down>", "<Prior>", "<Next>", "<Home>", "<End>"):
             self.tree.bind(seq, self._on_nav_key, add="+")
+            self.tree.bind(f"<Shift-{seq[1:]}", self._on_shift_nav, add="+")
 
 
 def install_selection_checkboxes(tree: ttk.Treeview) -> None:
-    """Ajoute la colonne compacte ☐/☑ et la sélection Espace+Flèches."""
+    """Ajoute la colonne compacte ☐/☑ et la sélection Maj/Espace+Flèches."""
     if getattr(tree, "_has_sel_checkboxes", False):
         return
     setattr(tree, "_has_sel_checkboxes", True)
