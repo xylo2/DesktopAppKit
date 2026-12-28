@@ -109,33 +109,45 @@ def make_styled_button(
 def make_stat_tile(
     parent: tk.Misc, value_var: tk.StringVar, label: str, accent: str, bg_tint: str
 ) -> tk.Frame:
-    """Crée une tuile de compteur statistique."""
+    """Crée une tuile de compteur statistique compacte et adaptative."""
     tile = tk.Frame(
         parent,
         bg=bg_tint,
         highlightbackground=accent,
         highlightthickness=1,
-        padx=12,
-        pady=10,
+        padx=8,
+        pady=7,
     )
     lbl_v = tk.Label(
         tile,
         textvariable=value_var,
         bg=bg_tint,
         fg=accent,
-        font=("Segoe UI", scaled_size(18), "bold"),
+        font=("Segoe UI", scaled_size(14), "bold"),
     )
     lbl_v.pack(anchor="w")
-    register_scalable_font(lbl_v, "Segoe UI", 18, "bold")
+    register_scalable_font(lbl_v, "Segoe UI", 14, "bold")
     lbl_t = tk.Label(
         tile,
         text=label,
         bg=bg_tint,
         fg=UI_COLORS["text"],
-        font=("Segoe UI", scaled_size(9), "bold"),
+        font=("Segoe UI", scaled_size(8), "bold"),
+        justify="left",
+        anchor="w",
+        wraplength=135,
     )
-    lbl_t.pack(anchor="w", pady=(2, 0))
-    register_scalable_font(lbl_t, "Segoe UI", 9, "bold")
+    lbl_t.pack(anchor="w", fill="x", pady=(1, 0))
+    register_scalable_font(lbl_t, "Segoe UI", 8, "bold")
+    tile.bind(
+        "<Configure>",
+        lambda e, lbl=lbl_t: (
+            lbl.configure(wraplength=max(80, e.width - 16))
+            if getattr(e, "width", 0) > 40
+            else None
+        ),
+        add="+",
+    )
     return tile
 
 

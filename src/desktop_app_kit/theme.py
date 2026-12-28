@@ -49,7 +49,6 @@ UI_COLORS: Dict[str, str] = {
     "log_bg": "#0b1120",
     "log_fg": "#e2e8f0",
 }
-
 BUTTON_STYLES: Dict[str, Tuple[str, str, str, int, str]] = {
     "primary": (
         UI_COLORS["primary"],
@@ -88,6 +87,7 @@ BUTTON_STYLES: Dict[str, Tuple[str, str, str, int, str]] = {
         UI_COLORS["border"],
     ),
 }
+BASE_READABILITY_MULTIPLIER: float = 1.4
 UI_FONT_SCALE: float = 1.0
 _ENV_SR: str = os.environ.get("ANONYMIZER_SCREEN_READER", "").strip().lower()
 SCREEN_READER_MODE: bool = "--screen-reader" in sys.argv or _ENV_SR in {
@@ -107,14 +107,19 @@ def set_screen_reader_mode(enabled: bool) -> bool:
     return SCREEN_READER_MODE
 
 
+def effective_font_scale() -> float:
+    """Retourne l'échelle réelle incluant le calibrage 100 % confortable."""
+    return UI_FONT_SCALE * BASE_READABILITY_MULTIPLIER
+
+
 def scaled_size(base_pt: int) -> int:
     """Calcule une taille de police mise à l'échelle."""
-    return max(8, int(round(base_pt * UI_FONT_SCALE)))
+    return max(9, int(round(base_pt * effective_font_scale())))
 
 
 def checkbox_col_width() -> int:
     """Calcule la largeur harmonisée de la colonne case à cocher (#0)."""
-    return max(32, int(round(34 * UI_FONT_SCALE)))
+    return max(34, int(round(34 * effective_font_scale())))
 
 
 def register_checkbox_tree(tree: ttk.Treeview) -> None:
@@ -140,7 +145,7 @@ def load_saved_ui_font_scale(prefs_path: str) -> float:
                 payload = json.load(f_in)
             if isinstance(payload, dict) and "font_scale" in payload:
                 val: float = round(float(payload["font_scale"]), 2)
-                UI_FONT_SCALE = max(0.85, min(1.5, val))
+                UI_FONT_SCALE = max(0.85, min(1.3, val))
                 return UI_FONT_SCALE
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
@@ -162,7 +167,7 @@ def save_ui_font_scale(prefs_path: str, scale: float) -> None:
                     existing = loaded
             except (OSError, json.JSONDecodeError):
                 pass
-        existing["font_scale"] = max(0.85, min(1.5, round(float(scale), 2)))
+        existing["font_scale"] = max(0.85, min(1.3, round(float(scale), 2)))
         with open(prefs_path, "w", encoding="utf-8") as f_out:
             json.dump(existing, f_out, ensure_ascii=False, indent=2)
     except OSError:
@@ -171,9 +176,10 @@ def save_ui_font_scale(prefs_path: str, scale: float) -> None:
 
 def _sync_scaled_trees_and_styles() -> None:
     """Met à jour les styles Modern.Treeview et les colonnes #0 au zoom."""
+    eff: float = effective_font_scale()
     if _ACTIVE_TTK_STYLE is not None:
         try:
-            rh: int = max(28, int(round(30 * UI_FONT_SCALE)))
+            rh: int = max(28, int(round(28 * eff)))
             _ACTIVE_TTK_STYLE.configure(
                 "Modern.Treeview", rowheight=rh, font=("Segoe UI", scaled_size(9))
             )
@@ -197,7 +203,8 @@ def _sync_scaled_trees_and_styles() -> None:
 def set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float:
     """Applique un nouveau facteur de zoom à l'ensemble des widgets."""
     global UI_FONT_SCALE
-    UI_FONT_SCALE = max(0.85, min(1.5, round(new_scale, 2)))
+    UI_FONT_SCALE = max(0.85, min(1.3, round(new_scale, 2)))
+    eff: float = effective_font_scale()
     alive: List[Tuple[Any, str, int, str]] = []
     for widget, family, base_pt, weight in _SCALED_WIDGETS:
         try:
@@ -205,7 +212,7 @@ def set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float:
                 widget.configure(font=(family, scaled_size(base_pt), weight))
                 if HAS_CTK and ctk is not None and isinstance(widget, ctk.CTkButton):
                     base_h: int = int(getattr(widget, "_base_btn_height", 34))
-                    widget.configure(height=max(28, int(round(base_h * UI_FONT_SCALE))))
+                    widget.configure(height=max(28, int(round(base_h * eff))))
                 alive.append((widget, family, base_pt, weight))
         except tk.TclError:
             pass
@@ -234,7 +241,7 @@ def make_widget_keyboard_accessible(
 
 def _configure_treeview_style(style: ttk.Style) -> None:
     """Configure l'apparence Modern.Treeview et de ses en-têtes."""
-    rh: int = max(28, int(round(30 * UI_FONT_SCALE)))
+    rh: int = max(28, int(round(28 * effective_font_scale())))
     style.layout("Modern.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     style.configure(
         "Modern.Treeview",
