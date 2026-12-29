@@ -4,7 +4,7 @@
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Any
+from typing import Any, Optional
 
 
 class ScrollablePageContainer(tk.Frame):
@@ -16,6 +16,7 @@ class ScrollablePageContainer(tk.Frame):
         """Initialise le canevas et les ascenseurs adaptatifs."""
         super().__init__(parent, bg=bg_color)
         self._bg: str = bg_color
+        self._sync_after_id: Optional[str] = None
         self.canvas = tk.Canvas(
             self,
             bg=bg_color,
@@ -45,9 +46,20 @@ class ScrollablePageContainer(tk.Frame):
         self.canvas.bind("<Shift-MouseWheel>", self._on_shift_wheel)
         self.inner.bind("<Shift-MouseWheel>", self._on_shift_wheel)
 
+    def _schedule_sync(self) -> None:
+        """Regroupe les recalculs de géométrie sur la boucle Tkinter."""
+        if self._sync_after_id is not None:
+            return
+        try:
+            self._sync_after_id = self.after_idle(self._sync_scroll_region)
+        except tk.TclError:
+            self._sync_scroll_region()
+
     def _sync_scroll_region(self) -> None:
         """Aligne la largeur interne sur le canevas et masque les barres inutiles."""
-        self.update_idletasks()
+        self._sync_after_id = None
+        if not self.winfo_exists():
+            return
         cw: int = self.canvas.winfo_width()
         ch: int = self.canvas.winfo_height()
         req_w: int = self.inner.winfo_reqwidth()
@@ -71,11 +83,11 @@ class ScrollablePageContainer(tk.Frame):
 
     def _on_inner_configure(self, _event: Any = None) -> None:
         """Synchronise lors du redimensionnement du contenu."""
-        self._sync_scroll_region()
+        self._schedule_sync()
 
     def _on_canvas_configure(self, _event: Any = None) -> None:
         """Synchronise lors du redimensionnement de la fenêtre."""
-        self._sync_scroll_region()
+        self._schedule_sync()
 
     def _on_shift_wheel(self, event: Any) -> str:
         """Gère le défilement horizontal avec Maj + Molette si actif."""

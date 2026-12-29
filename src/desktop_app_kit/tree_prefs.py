@@ -2,38 +2,21 @@
 # Copyright (C) 2026 Utilisateur_A
 """Persistance JSON et calcul de largeur optimale pour les colonnes Treeview."""
 
-import json
-import os
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Any, Dict
+from desktop_app_kit.prefs_store import read_ui_prefs, update_ui_prefs
 
 
 def read_tree_prefs(prefs_path: str) -> Dict[str, Any]:
     """Lit le fichier JSON de préférences UI."""
-    if not prefs_path or not os.path.isfile(prefs_path):
-        return {}
-    try:
-        with open(prefs_path, "r", encoding="utf-8") as f_in:
-            data = json.load(f_in)
-        return data if isinstance(data, dict) else {}
-    except (OSError, json.JSONDecodeError):
-        return {}
+    return read_ui_prefs(prefs_path)
 
 
 def write_tree_prefs(prefs_path: str, payload: Dict[str, Any]) -> None:
-    """Écrit les préférences UI sur disque."""
-    if not prefs_path:
-        return
-    try:
-        parent_d: str = os.path.dirname(os.path.abspath(prefs_path))
-        if parent_d:
-            os.makedirs(parent_d, exist_ok=True)
-        with open(prefs_path, "w", encoding="utf-8") as f_out:
-            json.dump(payload, f_out, ensure_ascii=False, indent=2)
-    except OSError:
-        pass
+    """Met à jour atomiquement les préférences UI sur disque."""
+    update_ui_prefs(prefs_path, payload)
 
 
 def compute_fitted_column_width(tree: ttk.Treeview, col_id: str, col_idx: int) -> int:

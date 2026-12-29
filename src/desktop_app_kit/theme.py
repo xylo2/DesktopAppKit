@@ -2,12 +2,12 @@
 # Copyright (C) 2026 Utilisateur_A
 """Palette de couleurs, facteur de zoom, lecteur d'écran et styles ttk."""
 
-import json
 import os
 import sys
 import tkinter as tk
 from tkinter import ttk
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from desktop_app_kit.prefs_store import read_ui_prefs, update_ui_prefs
 
 try:
     import customtkinter as ctk  # type: ignore[import-untyped]
@@ -139,39 +139,22 @@ def register_scalable_font(
 def load_saved_ui_font_scale(prefs_path: str) -> float:
     """Charge le facteur de zoom enregistré dans les préférences UI."""
     global UI_FONT_SCALE
-    if prefs_path and os.path.isfile(prefs_path):
+    payload: Dict[str, Any] = read_ui_prefs(prefs_path)
+    if "font_scale" in payload:
         try:
-            with open(prefs_path, "r", encoding="utf-8") as f_in:
-                payload = json.load(f_in)
-            if isinstance(payload, dict) and "font_scale" in payload:
-                val: float = round(float(payload["font_scale"]), 2)
-                UI_FONT_SCALE = max(0.85, min(1.3, val))
-                return UI_FONT_SCALE
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            val: float = round(float(payload["font_scale"]), 2)
+            UI_FONT_SCALE = max(0.85, min(1.3, val))
+        except (ValueError, TypeError):
             pass
     return UI_FONT_SCALE
 
 
 def save_ui_font_scale(prefs_path: str, scale: float) -> None:
-    """Enregistre le facteur de zoom dans .ui_preferences.json."""
+    """Enregistre atomiquement le facteur de zoom dans .ui_preferences.json."""
     if not prefs_path:
         return
-    try:
-        os.makedirs(os.path.dirname(os.path.abspath(prefs_path)), exist_ok=True)
-        existing: Dict[str, Any] = {}
-        if os.path.isfile(prefs_path):
-            try:
-                with open(prefs_path, "r", encoding="utf-8") as f_in:
-                    loaded = json.load(f_in)
-                if isinstance(loaded, dict):
-                    existing = loaded
-            except (OSError, json.JSONDecodeError):
-                pass
-        existing["font_scale"] = max(0.85, min(1.3, round(float(scale), 2)))
-        with open(prefs_path, "w", encoding="utf-8") as f_out:
-            json.dump(existing, f_out, ensure_ascii=False, indent=2)
-    except OSError:
-        pass
+    bounded: float = max(0.85, min(1.3, round(float(scale), 2)))
+    update_ui_prefs(prefs_path, {"font_scale": bounded})
 
 
 def _sync_scaled_trees_and_styles() -> None:
