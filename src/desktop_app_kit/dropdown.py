@@ -74,13 +74,19 @@ class CleanDropdown(tk.Canvas):
         self.variable.trace_add("write", lambda *_a: self._sync_text())
         self._redraw_skin()
         self.bind("<Configure>", lambda _e: self._redraw_skin())
-        self.bind("<Button-1>", lambda _e: self._toggle_menu())
+        self.bind("<ButtonPress-1>", self._on_mouse_down)
         self.bind("<Enter>", lambda _e: self._set_hover(True))
         self.bind("<Leave>", lambda _e: self._set_hover(False))
         self.bind("<FocusIn>", lambda _e: self._redraw_skin())
         self.bind("<FocusOut>", lambda _e: self._redraw_skin())
         make_widget_keyboard_accessible(self, command=self._toggle_menu)
         self.bind("<Down>", lambda _e: (self._open_menu(), "break"))
+
+    def _on_mouse_down(self, _event: Any = None) -> str:
+        """Ouvre ou ferme le menu au clic souris sur tout le widget (flèche incluse)."""
+        self.focus_set()
+        self._toggle_menu()
+        return "break"
 
     def _current_width(self) -> int:
         """Retourne la largeur effective du widget en pixels."""
@@ -193,7 +199,7 @@ class CleanDropdown(tk.Canvas):
         popup.grab_set()
 
     def _choose(self, value: str) -> None:
-        """Applique la valeur sélectionnée et déclenche le callback."""
+        """Applique la valeur sélectionnée après relâchement souris."""
         self._close_menu()
         self.variable.set(value)
         if self._command is not None:

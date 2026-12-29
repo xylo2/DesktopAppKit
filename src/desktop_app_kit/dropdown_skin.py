@@ -147,7 +147,8 @@ def populate_dropdown_items(
                 fg="#1d4ed8" if sel else text_color,
             ),
         )
-        item_lbl.bind("<Button-1>", lambda _e, v=val: on_choose(v))
+        item_lbl.bind("<ButtonPress-1>", lambda _e: "break")
+        item_lbl.bind("<ButtonRelease-1>", lambda _e, v=val: (on_choose(v), "break")[1])
 
 
 def create_dropdown_popup(
@@ -186,6 +187,13 @@ def create_dropdown_popup(
     inner.update_idletasks()
     canvas.itemconfigure(win_id, width=max(120, box_w - (18 if need_scroll else 2)))
     canvas.configure(scrollregion=(0, 0, box_w, inner.winfo_reqheight()))
-    popup.bind("<Escape>", lambda _e: on_close())
-    popup.bind("<Button-1>", lambda e: on_close() if e.widget is popup else None)
+    popup.bind("<Escape>", lambda _e: (on_close(), "break")[1])
+    popup.bind(
+        "<ButtonPress-1>",
+        lambda e: (on_close(), "break")[1] if e.widget is popup else None,
+    )
+    popup.bind(
+        "<ButtonRelease-1>",
+        lambda e: (on_close(), "break")[1] if e.widget is popup else None,
+    )
     return popup
