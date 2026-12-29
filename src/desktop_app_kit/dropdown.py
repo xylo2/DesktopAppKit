@@ -4,11 +4,11 @@
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Any, Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional
 from desktop_app_kit import theme as _theme
 from desktop_app_kit.dropdown_skin import (
+    create_dropdown_popup,
     fit_dropdown_label,
-    populate_dropdown_items,
     render_rounded_dropdown_image,
 )
 from desktop_app_kit.theme import (
@@ -166,52 +166,6 @@ class CleanDropdown(tk.Canvas):
         else:
             self._open_menu()
 
-    def _bind_popup_scroll(
-        self, popup: tk.Toplevel, canvas: tk.Canvas, need_scroll: bool
-    ) -> None:
-        """Attache la molette souris et la fermeture sur clic extérieur/Échap."""
-        if need_scroll:
-            canvas.bind(
-                "<MouseWheel>",
-                lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"),
-            )
-        popup.bind("<Escape>", lambda _e: self._close_menu())
-        popup.bind(
-            "<Button-1>",
-            lambda e: self._close_menu() if e.widget is popup else None,
-        )
-
-    def _build_popup_window(
-        self, box_w: int, box_h: int, need_scroll: bool
-    ) -> Tuple[tk.Toplevel, tk.Canvas]:
-        """Crée la fenêtre flottante, le canevas interne et la barre de défilement."""
-        popup = tk.Toplevel(self)
-        popup.wm_overrideredirect(True)
-        pos_x, pos_y = self.winfo_rootx(), self.winfo_rooty() + self.winfo_height() + 2
-        popup.wm_geometry(f"{box_w}x{box_h}+{pos_x}+{pos_y}")
-        popup.configure(bg=UI_COLORS["border_strong"], padx=1, pady=1)
-        canvas = tk.Canvas(popup, bg="#ffffff", highlightthickness=0, bd=0)
-        inner = tk.Frame(canvas, bg="#ffffff")
-        win_id = canvas.create_window((0, 0), window=inner, anchor="nw")
-        if need_scroll:
-            sb = ttk.Scrollbar(popup, orient="vertical", command=canvas.yview)
-            canvas.configure(yscrollcommand=sb.set)
-            sb.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True)
-        populate_dropdown_items(
-            inner,
-            self._values,
-            self.variable.get(),
-            scaled_size(9),
-            UI_COLORS["text"],
-            self._choose,
-        )
-        inner.update_idletasks()
-        inner_w: int = max(120, box_w - (18 if need_scroll else 2))
-        canvas.itemconfigure(win_id, width=inner_w)
-        canvas.configure(scrollregion=(0, 0, box_w, inner.winfo_reqheight()))
-        return popup, canvas
-
     def _open_menu(self) -> None:
         """Ouvre la liste déroulante avec barre de défilement si > 10 entrées."""
         if not self._values:
@@ -225,8 +179,14 @@ class CleanDropdown(tk.Canvas):
             16 if need_scroll else 0
         )
         box_h: int = min(len(self._values), 10) * row_h + 2
-        popup, canvas = self._build_popup_window(box_w, box_h, need_scroll)
-        self._bind_popup_scroll(popup, canvas, need_scroll)
+        popup = create_dropdown_popup(
+            self,
+            self._values,
+            self.variable.get(),
+            (box_w, box_h, need_scroll),
+            (UI_COLORS["border_strong"], scaled_size(9), UI_COLORS["text"]),
+            (self._choose, self._close_menu),
+        )
         self._popup = popup
         self._redraw_skin()
         popup.focus_set()

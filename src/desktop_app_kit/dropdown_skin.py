@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Utilisateur_A
-"""Rendu antialiasé et calcul de rognage du texte pour CleanDropdown."""
+"""Rendu antialiasé, menu flottant et rognage du texte pour CleanDropdown."""
 
 import tkinter as tk
 from tkinter import font as tkfont
-from typing import Any, Dict, Tuple
+from tkinter import ttk
+from typing import Any, Callable, Dict, List, Tuple
 
 _DROPDOWN_IMAGE_CACHE: Dict[Tuple[int, int, int, str, str, str], Any] = {}
 
@@ -114,11 +115,11 @@ def fit_dropdown_label(raw_text: str, avail_px: int, font_pt: int) -> str:
 
 def populate_dropdown_items(
     inner: tk.Frame,
-    values: list[str],
+    values: List[str],
     cur_val: str,
     font_pt: int,
     text_color: str,
-    on_choose: Any,
+    on_choose: Callable[[str], None],
 ) -> None:
     """Remplit les options cliquables dans le menu flottant."""
     for val in values:
@@ -147,3 +148,44 @@ def populate_dropdown_items(
             ),
         )
         item_lbl.bind("<Button-1>", lambda _e, v=val: on_choose(v))
+
+
+def create_dropdown_popup(
+    anchor: tk.Widget,
+    values: List[str],
+    cur_val: str,
+    geom: Tuple[int, int, bool],
+    style: Tuple[str, int, str],
+    callbacks: Tuple[Callable[[str], None], Callable[[], None]],
+) -> tk.Toplevel:
+    """Construit la fenêtre flottante défilante du menu déroulant."""
+    box_w, box_h, need_scroll = geom
+    border_color, font_pt, text_color = style
+    on_choose, on_close = callbacks
+    popup = tk.Toplevel(anchor)
+    popup.wm_overrideredirect(True)
+    pos_x, pos_y = (
+        anchor.winfo_rootx(),
+        anchor.winfo_rooty() + anchor.winfo_height() + 2,
+    )
+    popup.wm_geometry(f"{box_w}x{box_h}+{pos_x}+{pos_y}")
+    popup.configure(bg=border_color, padx=1, pady=1)
+    canvas = tk.Canvas(popup, bg="#ffffff", highlightthickness=0, bd=0)
+    inner = tk.Frame(canvas, bg="#ffffff")
+    win_id = canvas.create_window((0, 0), window=inner, anchor="nw")
+    if need_scroll:
+        sb = ttk.Scrollbar(popup, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        canvas.bind(
+            "<MouseWheel>",
+            lambda e: canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"),
+        )
+    canvas.pack(side="left", fill="both", expand=True)
+    populate_dropdown_items(inner, values, cur_val, font_pt, text_color, on_choose)
+    inner.update_idletasks()
+    canvas.itemconfigure(win_id, width=max(120, box_w - (18 if need_scroll else 2)))
+    canvas.configure(scrollregion=(0, 0, box_w, inner.winfo_reqheight()))
+    popup.bind("<Escape>", lambda _e: on_close())
+    popup.bind("<Button-1>", lambda e: on_close() if e.widget is popup else None)
+    return popup
