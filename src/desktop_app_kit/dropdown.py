@@ -123,13 +123,7 @@ class CleanDropdown(tk.Canvas):
             self.create_image(0, 0, image=photo, anchor="nw", tags="skin")
         else:
             self.create_rectangle(
-                1,
-                1,
-                cur_w - 2,
-                cur_h - 2,
-                fill="#ffffff",
-                outline=border_c,
-                tags="skin",
+                1, 1, cur_w - 2, cur_h - 2, fill="#fff", outline=border_c, tags="skin"
             )
         self.create_text(
             cur_w - 18,
@@ -177,11 +171,10 @@ class CleanDropdown(tk.Canvas):
         if not self._values:
             return
         self._close_menu()
-        self.update_idletasks()
         row_h: int = max(30, int(round(30 * _theme.UI_FONT_SCALE)))
         need_scroll: bool = len(self._values) > 10
         max_txt_w: int = max((len(v) * 8 + 32 for v in self._values), default=160)
-        box_w: int = max(self.winfo_width(), min(420, max_txt_w)) + (
+        box_w: int = max(self._current_width(), min(420, max_txt_w)) + (
             16 if need_scroll else 0
         )
         box_h: int = min(len(self._values), 10) * row_h + 2

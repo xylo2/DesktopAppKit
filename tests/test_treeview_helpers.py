@@ -79,6 +79,7 @@ class TestTreeviewHelpers(unittest.TestCase):
             set_ui_font_scale(1.1, prefs_path=prefs_file)
             self.assertEqual(load_saved_ui_font_scale(prefs_file), 1.1)
             self.assertIn("tree_layouts", read_tree_prefs(prefs_file))
+
     def test_header_drag_double_click_and_reset(self) -> None:
         """Vérifie le glisser-déposer d'en-tête, l'auto-ajustement et la remise à zéro."""
         tree, _ = self._make_sample_tree([])
@@ -144,12 +145,15 @@ class TestTreeviewHelpers(unittest.TestCase):
         TreeviewTableHelper.bind_row_context_menu(
             tree, lambda sel: [(f"Action {len(sel)}", lambda: menu_calls.append(sel))]
         )
-        with patch.multiple(
-            tree,
-            identify_region=lambda _x, _y: "cell",
-            identify_row=lambda _y: "1",
-            identify_column=lambda _x: "#1",
-        ), patch.object(tk.Menu, "tk_popup", new=lambda _self, _x, _y: None):
+        with (
+            patch.multiple(
+                tree,
+                identify_region=lambda _x, _y: "cell",
+                identify_row=lambda _y: "1",
+                identify_column=lambda _x: "#1",
+            ),
+            patch.object(tk.Menu, "tk_popup", new=lambda _self, _x, _y: None),
+        ):
             tree.event_generate("<Button-3>", x=20, y=20)
             self.assertEqual(tuple(tree.selection()), ("1",))
             tree.event_generate("<Button-1>", x=20, y=20)

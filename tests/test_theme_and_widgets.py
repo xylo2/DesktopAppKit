@@ -8,11 +8,21 @@ import tkinter as tk
 import unittest
 from unittest.mock import patch
 from desktop_app_kit import (
-    AccessibleTooltip, CleanSegmentedTabs, LabeledModernEntry,
-    configure_ttk_styles, load_saved_ui_font_scale, make_card,
-    make_modern_dropdown, make_modern_entry, make_stat_tile,
-    make_styled_button, register_scalable_font, save_ui_font_scale,
-    scaled_size, set_button_enabled_style, set_screen_reader_mode,
+    AccessibleTooltip,
+    CleanSegmentedTabs,
+    LabeledModernEntry,
+    configure_ttk_styles,
+    load_saved_ui_font_scale,
+    make_card,
+    make_modern_dropdown,
+    make_modern_entry,
+    make_stat_tile,
+    make_styled_button,
+    register_scalable_font,
+    save_ui_font_scale,
+    scaled_size,
+    set_button_enabled_style,
+    set_screen_reader_mode,
     set_ui_font_scale,
 )
 import desktop_app_kit.widgets as _widgets
@@ -68,7 +78,9 @@ class TestThemeAndWidgets(unittest.TestCase):
             self.assertAlmostEqual(set_ui_font_scale(1.1, prefs), 1.1)
 
             dd_var = tk.StringVar(value="A")
-            cb = make_modern_dropdown(self.root, dd_var, ["A", "B"], command=lambda _v: None)
+            cb = make_modern_dropdown(
+                self.root, dd_var, ["A", "B"], command=lambda _v: None
+            )
             self.assertIsNotNone(cb)
 
     def test_buttons_tabs_tiles_cards_and_entry(self) -> None:
@@ -76,11 +88,19 @@ class TestThemeAndWidgets(unittest.TestCase):
         for sr_flag in (True, False):
             set_screen_reader_mode(sr_flag)
             clicked: list[str] = []
-            card = make_card(self.root, title="Titre", subtitle="Sous-titre", accent_color="#2563eb")
+            card = make_card(
+                self.root, title="Titre", subtitle="Sous-titre", accent_color="#2563eb"
+            )
             self.root.update_idletasks()
             card.event_generate("<Configure>", width=420, height=120)
             for variant in ("primary", "danger_soft", "ghost", "secondary"):
-                btn = make_styled_button(card, "Action", lambda: clicked.append("ok"), variant=variant, tooltip="Aide")
+                btn = make_styled_button(
+                    card,
+                    "Action",
+                    lambda: clicked.append("ok"),
+                    variant=variant,
+                    tooltip="Aide",
+                )
                 set_button_enabled_style(btn, False, active_variant=variant)
                 set_button_enabled_style(btn, True, active_variant=variant)
             tip = AccessibleTooltip(card, "Infobulle test")
@@ -88,23 +108,39 @@ class TestThemeAndWidgets(unittest.TestCase):
             tip.hide()
 
             tab_var = tk.StringVar(value="a")
-            tabs = CleanSegmentedTabs(card, [("Onglet A", "a"), ("Onglet B", "b")], tab_var, command=clicked.append)
+            tabs = CleanSegmentedTabs(
+                card,
+                [("Onglet A", "a"), ("Onglet B", "b")],
+                tab_var,
+                command=clicked.append,
+            )
             tabs.set_option_labels({"a": "Onglet A (3)"})
             tabs._select("b")
             self.assertEqual(tab_var.get(), "b")
 
-        with patch.object(_widgets, "HAS_CTK", True), patch.object(_widgets, "ctk", _FakeCTkModule):
+        with (
+            patch.object(_widgets, "HAS_CTK", True),
+            patch.object(_widgets, "ctk", _FakeCTkModule),
+        ):
             set_screen_reader_mode(False)
-            ctk_card = make_card(self.root, title="CTk", subtitle="Sub", accent_color="#2563eb")
+            ctk_card = make_card(
+                self.root, title="CTk", subtitle="Sub", accent_color="#2563eb"
+            )
             ctk_btn = make_styled_button(ctk_card, "CTk Btn", lambda: None)
             set_button_enabled_style(ctk_btn, False)
-            ctk_tabs = CleanSegmentedTabs(ctk_card, [("A", "a"), ("B", "b")], tk.StringVar(value="a"))
+            ctk_tabs = CleanSegmentedTabs(
+                ctk_card, [("A", "a"), ("B", "b")], tk.StringVar(value="a")
+            )
             ctk_tabs._select("b")
 
-        tile = make_stat_tile(self.root, tk.StringVar(value="42"), "Compteur", "#2563eb", "#eff6ff")
+        tile = make_stat_tile(
+            self.root, tk.StringVar(value="42"), "Compteur", "#2563eb", "#eff6ff"
+        )
         self.assertIsNotNone(tile)
         entry_v = tk.StringVar(value="initial")
-        ent = make_modern_entry(self.root, textvariable=entry_v, placeholder="Rechercher...")
+        ent = make_modern_entry(
+            self.root, textvariable=entry_v, placeholder="Rechercher..."
+        )
         self.assertIsInstance(ent, LabeledModernEntry)
         ent._on_focus(True, {"primary": "#2563eb", "border_strong": "#94a3b8"})
         ent._btn_clear.invoke()
@@ -113,6 +149,8 @@ class TestThemeAndWidgets(unittest.TestCase):
         ent.pack()
         ent.pack_forget()
         grid_box = tk.Frame(self.root)
-        ent_grid = make_modern_entry(grid_box, textvariable=tk.StringVar(), placeholder="Autre")
+        ent_grid = make_modern_entry(
+            grid_box, textvariable=tk.StringVar(), placeholder="Autre"
+        )
         ent_grid.grid(row=0, column=0)
         ent_grid.grid_forget()

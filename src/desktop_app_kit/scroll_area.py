@@ -45,6 +45,19 @@ class ScrollablePageContainer(tk.Frame):
         self.canvas.bind("<Configure>", self._on_canvas_configure)
         self.canvas.bind("<Shift-MouseWheel>", self._on_shift_wheel)
         self.inner.bind("<Shift-MouseWheel>", self._on_shift_wheel)
+        self.bind("<Destroy>", self._on_destroy, add="+")
+
+    def _on_destroy(self, event: Any = None) -> None:
+        """Annule la synchronisation différée lors de la destruction du conteneur."""
+        if event is not None and getattr(event, "widget", None) is not self:
+            return
+        after_id: Optional[str] = self._sync_after_id
+        self._sync_after_id = None
+        if after_id is not None:
+            try:
+                self.after_cancel(after_id)
+            except tk.TclError:
+                pass
 
     def _schedule_sync(self) -> None:
         """Regroupe les recalculs de géométrie sur la boucle Tkinter."""
@@ -58,28 +71,31 @@ class ScrollablePageContainer(tk.Frame):
     def _sync_scroll_region(self) -> None:
         """Aligne la largeur interne sur le canevas et masque les barres inutiles."""
         self._sync_after_id = None
-        if not self.winfo_exists():
+        try:
+            if not self.winfo_exists() or not self.canvas.winfo_exists():
+                return
+            cw: int = self.canvas.winfo_width()
+            ch: int = self.canvas.winfo_height()
+            req_w: int = self.inner.winfo_reqwidth()
+            req_h: int = self.inner.winfo_reqheight()
+            target_w: int = max(cw, req_w) if cw > 1 else req_w
+            target_h: int = max(ch, req_h) if ch > 1 else req_h
+            self.canvas.itemconfigure(self._win_id, width=target_w, height=target_h)
+            need_v: bool = ch > 1 and req_h > (ch + 2)
+            if need_v:
+                self.v_scroll.grid(row=0, column=1, sticky="ns")
+            else:
+                self.v_scroll.grid_remove()
+                self.canvas.yview_moveto(0.0)
+            need_h: bool = cw > 1 and req_w > (cw + 2)
+            if need_h:
+                self.h_scroll.grid(row=1, column=0, sticky="ew")
+            else:
+                self.h_scroll.grid_remove()
+                self.canvas.xview_moveto(0.0)
+            self.canvas.configure(scrollregion=(0, 0, target_w, target_h))
+        except tk.TclError:
             return
-        cw: int = self.canvas.winfo_width()
-        ch: int = self.canvas.winfo_height()
-        req_w: int = self.inner.winfo_reqwidth()
-        req_h: int = self.inner.winfo_reqheight()
-        target_w: int = max(cw, req_w) if cw > 1 else req_w
-        target_h: int = max(ch, req_h) if ch > 1 else req_h
-        self.canvas.itemconfigure(self._win_id, width=target_w, height=target_h)
-        need_v: bool = ch > 1 and req_h > (ch + 2)
-        if need_v:
-            self.v_scroll.grid(row=0, column=1, sticky="ns")
-        else:
-            self.v_scroll.grid_remove()
-            self.canvas.yview_moveto(0.0)
-        need_h: bool = cw > 1 and req_w > (cw + 2)
-        if need_h:
-            self.h_scroll.grid(row=1, column=0, sticky="ew")
-        else:
-            self.h_scroll.grid_remove()
-            self.canvas.xview_moveto(0.0)
-        self.canvas.configure(scrollregion=(0, 0, target_w, target_h))
 
     def _on_inner_configure(self, _event: Any = None) -> None:
         """Synchronise lors du redimensionnement du contenu."""
@@ -100,5 +116,8 @@ class ScrollablePageContainer(tk.Frame):
     def reset_scroll(self) -> None:
         """Remet le défilement en haut à gauche."""
         self._sync_scroll_region()
-        self.canvas.xview_moveto(0.0)
-        self.canvas.yview_moveto(0.0)
+        try:
+            self.canvas.xview_moveto(0.0)
+            self.canvas.yview_moveto(0.0)
+        except tk.TclError:
+            pass

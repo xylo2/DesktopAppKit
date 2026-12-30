@@ -184,9 +184,9 @@ def create_dropdown_popup(
         )
     canvas.pack(side="left", fill="both", expand=True)
     populate_dropdown_items(inner, values, cur_val, font_pt, text_color, on_choose)
-    inner.update_idletasks()
     canvas.itemconfigure(win_id, width=max(120, box_w - (18 if need_scroll else 2)))
-    canvas.configure(scrollregion=(0, 0, box_w, inner.winfo_reqheight()))
+    est_h: int = max(box_h, len(values) * max(28, font_pt * 3))
+    canvas.configure(scrollregion=(0, 0, box_w, est_h))
     popup.bind("<Escape>", lambda _e: (on_close(), "break")[1])
     popup.bind(
         "<ButtonPress-1>",

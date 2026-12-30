@@ -26,7 +26,9 @@ class TestOsAndIcons(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             rendered = AppIconGenerator.render_vector_icon(size=64)
             self.assertEqual(rendered.size, (64, 64))
-            png_p, ico_p = AppIconGenerator.export_icons(output_dir=tmp, base_name="demo")
+            png_p, ico_p = AppIconGenerator.export_icons(
+                output_dir=tmp, base_name="demo"
+            )
             self.assertTrue(os.path.isfile(png_p))
             self.assertTrue(os.path.isfile(ico_p))
 
@@ -75,12 +77,16 @@ class TestOsAndIcons(unittest.TestCase):
         """Vérifie le contexte SystemSleepInhibitor et run_with_optional_error_dialog."""
         with SystemSleepInhibitor(enabled=False) as inh:
             self.assertFalse(inh.enabled)
-        with patch("desktop_app_kit.power_manager.shutil.which", return_value=""), patch(
-            "desktop_app_kit.power_manager.os.name", "posix"
-        ), patch("desktop_app_kit.power_manager.sys.platform", "linux"):
+        with (
+            patch("desktop_app_kit.power_manager.shutil.which", return_value=""),
+            patch("desktop_app_kit.power_manager.os.name", "posix"),
+            patch("desktop_app_kit.power_manager.sys.platform", "linux"),
+        ):
             with SystemSleepInhibitor(enabled=True) as inh_lin:
                 self.assertTrue(inh_lin.enabled)
-        rc_sync: int = run_with_optional_error_dialog(lambda: None, enable_gui_errors=False)
+        rc_sync: int = run_with_optional_error_dialog(
+            lambda: None, enable_gui_errors=False
+        )
         self.assertEqual(rc_sync, 0)
         rc: int = run_with_optional_error_dialog(lambda: None, enable_gui_errors=True)
         self.assertEqual(rc, 0)

@@ -33,14 +33,20 @@ class TestDropdownAndScroll(unittest.TestCase):
         """Vérifie le rognage de texte, l'ouverture et la sélection."""
         self.assertEqual(hex_to_rgb("#2563eb"), (37, 99, 235))
         self.assertEqual(hex_to_rgb("invalid"), (255, 255, 255))
-        shortened: str = fit_dropdown_label("Un texte extrêmement long pour la zone", 70, 9)
+        shortened: str = fit_dropdown_label(
+            "Un texte extrêmement long pour la zone", 70, 9
+        )
         self.assertTrue(shortened.endswith("…"))
         self.assertEqual(fit_dropdown_label("", 70, 9), "")
 
         chosen: list[str] = []
         var = tk.StringVar(value="Option 1")
         dd = make_modern_dropdown(
-            self.root, var, [f"Option {i}" for i in range(1, 14)], width=180, command=chosen.append
+            self.root,
+            var,
+            [f"Option {i}" for i in range(1, 14)],
+            width=180,
+            command=chosen.append,
         )
         self.assertIsInstance(dd, CleanDropdown)
         dd.pack()
@@ -55,9 +61,16 @@ class TestDropdownAndScroll(unittest.TestCase):
         self.assertEqual(dd.get(), "Option 3")
         self.assertEqual(chosen, ["Option 3"])
         dd.set("Option 2")
-        dd.configure(values=["Option A", "Option B"], width=220, font=("Segoe UI", 9), command=chosen.append)
+        dd.configure(
+            values=["Option A", "Option B"],
+            width=220,
+            font=("Segoe UI", 9),
+            command=chosen.append,
+        )
         self.assertEqual(dd.get(), "Option 2")
-        with patch("desktop_app_kit.dropdown.render_rounded_dropdown_image", return_value=None):
+        with patch(
+            "desktop_app_kit.dropdown.render_rounded_dropdown_image", return_value=None
+        ):
             dd._redraw_skin()
         dd.configure(values=[])
         dd._open_menu()
@@ -73,14 +86,19 @@ class TestDropdownAndScroll(unittest.TestCase):
         scroller.reset_scroll()
         self.assertFalse(scroller.v_scroll.winfo_ismapped())
         self.assertFalse(scroller.h_scroll.winfo_ismapped())
-        with patch.multiple(
-            scroller.canvas,
-            winfo_width=lambda: 100,
-            winfo_height=lambda: 100,
-        ), patch.multiple(
-            scroller.inner,
-            winfo_reqwidth=lambda: 400,
-            winfo_reqheight=lambda: 400,
+        with (
+            patch.multiple(
+                scroller.canvas,
+                winfo_width=lambda: 100,
+                winfo_height=lambda: 100,
+            ),
+            patch.multiple(
+                scroller.inner,
+                winfo_reqwidth=lambda: 400,
+                winfo_reqheight=lambda: 400,
+            ),
         ):
             scroller._sync_scroll_region()
-            self.assertEqual(scroller._on_shift_wheel(SimpleNamespace(delta=-120)), "break")
+            self.assertEqual(
+                scroller._on_shift_wheel(SimpleNamespace(delta=-120)), "break"
+            )

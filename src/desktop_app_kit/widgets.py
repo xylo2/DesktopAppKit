@@ -89,6 +89,7 @@ def make_stat_tile(
         lambda e, lbl=lbl_t: (
             lbl.configure(wraplength=max(80, e.width - 16))
             if getattr(e, "width", 0) > 40
+            and abs(int(lbl.cget("wraplength")) - max(80, e.width - 16)) >= 8
             else None
         ),
         add="+",
@@ -120,13 +121,14 @@ def make_modern_entry(
 
 
 def _on_card_body_configure(event: Any, labels: List[tk.Label]) -> None:
-    """Adapte le retour à la ligne des en-têtes lors du redimensionnement."""
+    """Adapte le retour à la ligne des en-têtes uniquement sur variation nette."""
     width = getattr(event, "width", 0)
     if width <= 80:
         return
     new_wrap = max(260, width - 32)
     for lbl in labels:
-        lbl.configure(wraplength=new_wrap)
+        if abs(int(lbl.cget("wraplength")) - new_wrap) >= 8:
+            lbl.configure(wraplength=new_wrap)
 
 
 def _add_card_label(
