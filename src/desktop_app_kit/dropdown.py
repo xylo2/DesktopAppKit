@@ -149,10 +149,15 @@ class CleanDropdown(tk.Canvas):
         self.tag_raise(self._text_id)
 
     def _close_menu(self) -> None:
-        """Ferme le menu déroulant flottant."""
+        """Ferme le menu déroulant flottant et libère le binding global."""
         if self._popup is not None:
+            bind_info = getattr(self._popup, "_outside_bind_id", None)
+            if isinstance(bind_info, tuple) and len(bind_info) == 2:
+                try:
+                    bind_info[0].unbind("<ButtonPress-1>", bind_info[1])
+                except tk.TclError:
+                    pass
             try:
-                self._popup.grab_release()
                 self._popup.destroy()
             except tk.TclError:
                 pass
@@ -188,8 +193,8 @@ class CleanDropdown(tk.Canvas):
         )
         self._popup = popup
         self._redraw_skin()
+        popup.lift()
         popup.focus_set()
-        popup.grab_set()
 
     def _choose(self, value: str) -> None:
         """Applique la valeur sélectionnée après relâchement souris."""

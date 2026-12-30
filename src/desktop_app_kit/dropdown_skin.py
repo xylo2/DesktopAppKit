@@ -151,6 +151,29 @@ def populate_dropdown_items(
         item_lbl.bind("<ButtonRelease-1>", lambda _e, v=val: (on_choose(v), "break")[1])
 
 
+def _bind_popup_dismiss(
+    anchor: tk.Widget, popup: tk.Toplevel, on_close: Callable[[], None]
+) -> None:
+    """Ferme le menu flottant uniquement lors d'un clic hors du menu et du bouton."""
+    top = anchor.winfo_toplevel()
+
+    def _on_global_click(event: tk.Event) -> None:  # type: ignore[type-arg]
+        """Ferme le menu si le clic survient en dehors du popup et de l'ancre."""
+        try:
+            if not popup.winfo_exists():
+                return
+            w = event.widget
+            if w is anchor or w is popup or str(w).startswith(str(popup)):
+                return
+        except tk.TclError:
+            pass
+        on_close()
+
+    bind_id: str = top.bind("<ButtonPress-1>", _on_global_click, add="+")
+    popup._outside_bind_id = (top, bind_id)  # type: ignore[attr-defined]
+    popup.bind("<Escape>", lambda _e: (on_close(), "break")[1])
+
+
 def create_dropdown_popup(
     anchor: tk.Widget,
     values: List[str],
@@ -165,10 +188,8 @@ def create_dropdown_popup(
     on_choose, on_close = callbacks
     popup = tk.Toplevel(anchor)
     popup.wm_overrideredirect(True)
-    pos_x, pos_y = (
-        anchor.winfo_rootx(),
-        anchor.winfo_rooty() + anchor.winfo_height() + 2,
-    )
+    pos_x: int = anchor.winfo_rootx()
+    pos_y: int = anchor.winfo_rooty() + anchor.winfo_height() + 2
     popup.wm_geometry(f"{box_w}x{box_h}+{pos_x}+{pos_y}")
     popup.configure(bg=border_color, padx=1, pady=1)
     canvas = tk.Canvas(popup, bg="#ffffff", highlightthickness=0, bd=0)
@@ -187,13 +208,5 @@ def create_dropdown_popup(
     canvas.itemconfigure(win_id, width=max(120, box_w - (18 if need_scroll else 2)))
     est_h: int = max(box_h, len(values) * max(28, font_pt * 3))
     canvas.configure(scrollregion=(0, 0, box_w, est_h))
-    popup.bind("<Escape>", lambda _e: (on_close(), "break")[1])
-    popup.bind(
-        "<ButtonPress-1>",
-        lambda e: (on_close(), "break")[1] if e.widget is popup else None,
-    )
-    popup.bind(
-        "<ButtonRelease-1>",
-        lambda e: (on_close(), "break")[1] if e.widget is popup else None,
-    )
+    _bind_popup_dismiss(anchor, popup, on_close)
     return popup
