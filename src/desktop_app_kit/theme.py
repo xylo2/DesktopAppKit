@@ -89,6 +89,8 @@ BUTTON_STYLES: Dict[str, Tuple[str, str, str, int, str]] = {
 }
 BASE_READABILITY_MULTIPLIER: float = 1.4
 UI_FONT_SCALE: float = 1.0
+MIN_UI_FONT_SCALE: float = 0.8
+MAX_UI_FONT_SCALE: float = 1.3
 _ENV_SR: str = os.environ.get("ANONYMIZER_SCREEN_READER", "").strip().lower()
 SCREEN_READER_MODE: bool = "--screen-reader" in sys.argv or _ENV_SR in {
     "1",
@@ -98,6 +100,11 @@ SCREEN_READER_MODE: bool = "--screen-reader" in sys.argv or _ENV_SR in {
 _SCALED_WIDGETS: List[Tuple[Any, str, int, str]] = []
 _SCALED_CHECKBOX_TREES: List[ttk.Treeview] = []
 _ACTIVE_TTK_STYLE: Optional[ttk.Style] = None
+
+
+def clamp_font_scale(scale: float) -> float:
+    """Borne un facteur de zoom entre 80 % et 130 % avec arrondi propre."""
+    return max(MIN_UI_FONT_SCALE, min(MAX_UI_FONT_SCALE, round(float(scale), 2)))
 
 
 def set_screen_reader_mode(enabled: bool) -> bool:
@@ -142,8 +149,7 @@ def load_saved_ui_font_scale(prefs_path: str) -> float:
     payload: Dict[str, Any] = read_ui_prefs(prefs_path)
     if "font_scale" in payload:
         try:
-            val: float = round(float(payload["font_scale"]), 2)
-            UI_FONT_SCALE = max(0.85, min(1.3, val))
+            UI_FONT_SCALE = clamp_font_scale(float(payload["font_scale"]))
         except (ValueError, TypeError):
             pass
     return UI_FONT_SCALE
@@ -153,8 +159,7 @@ def save_ui_font_scale(prefs_path: str, scale: float) -> None:
     """Enregistre atomiquement le facteur de zoom dans .ui_preferences.json."""
     if not prefs_path:
         return
-    bounded: float = max(0.85, min(1.3, round(float(scale), 2)))
-    update_ui_prefs(prefs_path, {"font_scale": bounded})
+    update_ui_prefs(prefs_path, {"font_scale": clamp_font_scale(scale)})
 
 
 def _sync_scaled_trees_and_styles() -> None:
@@ -186,7 +191,7 @@ def _sync_scaled_trees_and_styles() -> None:
 def set_ui_font_scale(new_scale: float, prefs_path: str = "") -> float:
     """Applique un nouveau facteur de zoom à l'ensemble des widgets."""
     global UI_FONT_SCALE
-    UI_FONT_SCALE = max(0.85, min(1.3, round(new_scale, 2)))
+    UI_FONT_SCALE = clamp_font_scale(new_scale)
     eff: float = effective_font_scale()
     alive: List[Tuple[Any, str, int, str]] = []
     for widget, family, base_pt, weight in _SCALED_WIDGETS:
